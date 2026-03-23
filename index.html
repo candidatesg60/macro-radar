@@ -52,6 +52,10 @@ body.light::before{background-image:linear-gradient(rgba(166,124,61,0.05) 1px,tr
 .indicator-row{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border)}
 .indicator-row:last-child{border-bottom:none}
 .indicator-name{font-family:'IBM Plex Mono',monospace;font-size:0.7rem;color:var(--muted)}
+a.indicator-link{text-decoration:none;border-bottom:1px dashed var(--border);transition:color 0.15s,border-color 0.15s;}
+a.indicator-link:hover{color:var(--accent);border-bottom-color:var(--accent);}
+a.indicator-link{text-decoration:none;border-bottom:1px dashed var(--border);transition:color 0.15s,border-color 0.15s;}
+a.indicator-link:hover{color:var(--accent);border-bottom-color:var(--accent);}
 .indicator-controls{display:flex;align-items:center;gap:8px}
 .indicator-val{font-family:'IBM Plex Mono',monospace;font-size:0.8rem;color:var(--text);width:60px;text-align:right;background:none;border:none;outline:none}
 .signal-dot{width:8px;height:8px;border-radius:50%;cursor:pointer;flex-shrink:0}
@@ -303,7 +307,7 @@ body.light::before{background-image:linear-gradient(rgba(166,124,61,0.05) 1px,tr
   <div class="journal-list" id="learnList"></div>
 </div>
 
-<!-- MAP — full viewport overlay -->
+<!-- MAP -->
 <div id="panel-map" class="panel">
   <div id="mapTopBar">
     <button onclick="mapFilter(null)"        class="tag-toggle" id="mf-all"        style="border-color:var(--accent);color:var(--accent);">All</button>
@@ -340,7 +344,6 @@ document.getElementById('dateBadge').innerHTML=now.toLocaleDateString('en-US',{w
 function getWeekNumber(d){d=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()));d.setUTCDate(d.getUTCDate()+4-(d.getUTCDay()||7));return Math.ceil((((d-new Date(Date.UTC(d.getUTCFullYear(),0,1)))/86400000)+1)/7)}
 document.getElementById('entryDate').value=now.toISOString().split('T')[0];
 
-// ── TABS ──────────────────────────────────────────────────────────
 const ALL_TABS=['dashboard','chain','journal','hypothesis','routine','learning','map'];
 let mapReady=false;
 function switchTab(name,btn){
@@ -352,16 +355,16 @@ function switchTab(name,btn){
   if(name==='map'&&!mapReady)setTimeout(initMap,80);
 }
 const savedTab=LS.get('activeTab','dashboard');
-if(savedTab&&savedTab!=='dashboard'){
+if(savedTab&&savedTab!=='dashboard'&&ALL_TABS.includes(savedTab)){
   document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
   document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
-  const p=document.getElementById('panel-'+savedTab);if(p)p.classList.add('active');
+  const p=document.getElementById('panel-'+savedTab);
+  if(p){p.classList.add('active');}else{document.getElementById('panel-dashboard').classList.add('active');document.querySelectorAll('.tab')[0].classList.add('active');}
   const i=ALL_TABS.indexOf(savedTab);const tb=document.querySelectorAll('.tab');
   if(i>=0&&tb[i])tb[i].classList.add('active');
   if(savedTab==='map')setTimeout(initMap,80);
 }
 
-// ── REGIME ────────────────────────────────────────────────────────
 const regimeFields=['growthCycle','inflationRegime','cbStance','riskAppetite','dollarTrend','geoStress'];
 const savedRegime=LS.get('regime',{});
 regimeFields.forEach(id=>{const el=document.getElementById(id);if(el&&savedRegime[id])el.value=savedRegime[id];if(el)el.addEventListener('change',saveRegime)});
@@ -369,21 +372,28 @@ const rsEl=document.getElementById('regimeSummary');
 if(rsEl){rsEl.value=LS.get('regimeSummary','');rsEl.addEventListener('input',()=>LS.set('regimeSummary',rsEl.value))}
 function saveRegime(){const r={};regimeFields.forEach(id=>{const el=document.getElementById(id);if(el)r[id]=el.value});LS.set('regime',r)}
 
-// ── INDICATORS ────────────────────────────────────────────────────
-const defInd=[{name:'2yr Treasury',val:'4.82%',signal:'bearish', url: 'https://fred.stlouisfed.org/series/DGS2'},{name:'10yr Treasury',val:'4.31%',signal:'watch', url: 'https://fred.stlouisfed.org/series/DGS10'},{name:'2s10s Spread',val:'-51bps',signal:'bearish', url:'https://fred.stlouisfed.org/series/T10Y2Y'},{name:'DXY',val:'104.2',signal:'bullish', url: 'https://www.tradingview.com/chart/?symbol=TVC%3ADXY'},{name:'Fed Funds Rate',val:'5.25%',signal:'neutral', url:'https://fred.stlouisfed.org/series/FEDFUNDS'},{name:'Core PCE',val:'2.8%',signal:'watch', url:'https://fred.stlouisfed.org/series/PCEPILFE'},{name:'WTI Oil',val:'–',signal:'neutral', url:'https://www.tradingview.com/chart/?symbol=NYMEX%3ACL1%21'},{name:'Gold',val:'–',signal:'neutral', url:'https://www.tradingview.com/chart/?symbol=TVC%3AGOLD'}];
+// ── INDICATORS — edit url:'' to add your source link ──────────────
+const defInd=[
+  {name:'2yr Treasury',   val:'4.82%', signal:'bearish', url:'https://fred.stlouisfed.org/series/DGS2'},
+  {name:'10yr Treasury',  val:'4.31%', signal:'watch',   url:'https://fred.stlouisfed.org/series/DGS10'},
+  {name:'2s10s Spread',   val:'-51bps',signal:'bearish', url:'https://fred.stlouisfed.org/series/T10Y2Y'},
+  {name:'DXY',            val:'104.2', signal:'bullish',  url:'https://www.tradingview.com/chart/?symbol=TVC%3ADXY'},
+  {name:'Fed Funds Rate', val:'5.25%', signal:'neutral',  url:'https://fred.stlouisfed.org/series/FEDFUNDS'},
+  {name:'Core PCE',       val:'2.8%',  signal:'watch',    url:'https://fred.stlouisfed.org/series/PCEPILFE'},
+  {name:'WTI Oil',        val:'–',     signal:'neutral',  url:'https://www.tradingview.com/chart/?symbol=NYMEX%3ACL1%21'},
+  {name:'Gold',           val:'–',     signal:'neutral',  url:'https://www.tradingview.com/chart/?symbol=TVC%3AGOLD'},
+];
 let indicators=LS.get('indicators',defInd);
 const sigCycle=['neutral','bullish','bearish','watch'];
-function renderIndicators(){document.getElementById('indicatorsList').innerHTML=indicators.map((ind,i)=>`<div class="indicator-row"><span class="indicator-name">${ind.name}</span><div class="indicator-controls"><input class="indicator-val" value="${ind.val}" onchange="indicators[${i}].val=this.value;LS.set('indicators',indicators)"><div class="signal-dot signal-${ind.signal}" onclick="cycleSignal(${i})"></div></div></div>`).join('')}
+function renderIndicators(){document.getElementById('indicatorsList').innerHTML=indicators.map((ind,i)=>`<div class="indicator-row">${ind.url?`<a class="indicator-name indicator-link" href="${ind.url}" target="_blank" rel="noopener">${ind.name}</a>`:`<span class="indicator-name">${ind.name}</span>`}<div class="indicator-controls"><input class="indicator-val" value="${ind.val}" onchange="indicators[${i}].val=this.value;LS.set('indicators',indicators)"><div class="signal-dot signal-${ind.signal}" onclick="cycleSignal(${i})"></div></div></div>`).join('')}
 function cycleSignal(i){indicators[i].signal=sigCycle[(sigCycle.indexOf(indicators[i].signal)+1)%sigCycle.length];LS.set('indicators',indicators);renderIndicators()}
 renderIndicators();
 
-// ── IMPLICATIONS ──────────────────────────────────────────────────
 const defImp=[{text:'Duration assets remain under pressure',icon:'↓'},{text:'USD likely to stay bid vs. EM currencies',icon:'↑'},{text:'Credit spreads: watch for widening',icon:'⚠'},{text:'Commodities mixed: gold bid, oil capped',icon:'→'}];
 let implications=LS.get('implications',defImp);
 function renderImplications(){document.getElementById('implicationsList').innerHTML=implications.map((imp,i)=>`<div class="chain-node"><span class="chain-arrow">${imp.icon}</span><input class="chain-text" value="${imp.text}" placeholder="Implication..." onchange="implications[${i}].text=this.value;LS.set('implications',implications)"></div>`).join('')}
 renderImplications();
 
-// ── CHAIN ─────────────────────────────────────────────────────────
 const chainTpl=[{label:'Trigger',placeholder:'e.g. Fed signals rate cut earlier than expected',value:''},{label:'Rates',placeholder:'Short-end yields fall, curve steepens',value:''},{label:'Dollar',placeholder:'USD weakens as rate differential narrows',value:''},{label:'EM',placeholder:'EM currencies rally',value:''},{label:'Commodities',placeholder:'Dollar weakness lifts commodity prices',value:''},{label:'Inflation',placeholder:'Import prices rise',value:''},{label:'Outcome',placeholder:'Fed faces dilemma',value:''}];
 let chainData=LS.get('chainData',chainTpl);
 function renderChain(){document.getElementById('chainNodes').innerHTML=chainData.map((n,i)=>`<div class="chain-node"><span class="chain-num">${String(i+1).padStart(2,'0')}</span><div class="chain-content"><div class="chain-label">${n.label}</div><input class="chain-text" value="${n.value||''}" placeholder="${n.placeholder}" onchange="chainData[${i}].value=this.value;LS.set('chainData',chainData)"></div>${i<chainData.length-1?'<span class="chain-arrow">↓</span>':'<span class="chain-arrow">★</span>'}</div>`).join('')}
@@ -393,7 +403,6 @@ function loadTemplate(){chainData=chainTpl.map(t=>({...t,value:''}));LS.set('cha
 renderChain();
 document.querySelectorAll('.connection-note').forEach((el,i)=>{el.value=LS.get('conn'+i,'');el.addEventListener('input',()=>LS.set('conn'+i,el.value))});
 
-// ── JOURNAL ───────────────────────────────────────────────────────
 const defEntries=[{date:'2025-11-15',title:'Fed holds rates at Nov FOMC, 2 cuts projected for 2026',tags:['rates','inflation'],what:'FOMC voted unanimously to hold. Powell emphasized services inflation remains sticky.',chain:'Hold → short-end yields stay elevated → yield curve stays inverted → dollar bid',prior:'Expected more dovish tone.'}];
 let journalEntries=LS.get('journalEntries',defEntries);
 let activeTags=[];
@@ -404,7 +413,6 @@ function deleteEntry(i){journalEntries.splice(i,1);LS.set('journalEntries',journ
 function renderJournal(){document.getElementById('journalList').innerHTML=journalEntries.length?journalEntries.map((e,i)=>`<div class="journal-entry"><div class="journal-entry-header"><span class="journal-entry-date">${e.date}</span><div style="display:flex;align-items:center;gap:8px;"><div class="journal-entry-tags">${e.tags.map(t=>`<span class="tag ${t}">${t}</span>`).join('')}</div><button onclick="deleteEntry(${i})" style="background:none;border:none;color:var(--muted);cursor:pointer;font-size:0.7rem;">✕</button></div></div><div class="journal-entry-title">${e.title}</div><div class="journal-entry-preview">${e.what?e.what.substring(0,120)+(e.what.length>120?'...':''):''}</div>${e.chain?`<div style="margin-top:6px;font-family:'IBM Plex Mono',monospace;font-size:0.65rem;color:var(--accent2);">→ ${e.chain.substring(0,100)}</div>`:''}</div>`).join(''):'<div style="color:var(--muted);font-size:0.85rem;padding:20px 0;">No entries yet.</div>'}
 renderJournal();
 
-// ── HYPOTHESES ────────────────────────────────────────────────────
 const defHyp=[{text:'If the Fed cuts before Core PCE reaches 2%, the long end will sell off.',status:'open',date:'2025-10-01'},{text:'USD/CNY will test 7.5 as US-China trade tensions escalate.',status:'open',date:'2025-09-15'}];
 let hypotheses=LS.get('hypotheses',defHyp);
 const statCycle=['open','confirmed','rejected'];
@@ -415,7 +423,6 @@ document.getElementById('newHypothesis').addEventListener('keydown',e=>{if(e.key
 function renderHypotheses(){document.getElementById('hypothesisList').innerHTML=hypotheses.map((h,i)=>`<div class="hypothesis-item ${h.status}"><div class="hypothesis-header"><div class="hypothesis-text">${h.text}</div><div style="display:flex;gap:6px;align-items:center;flex-shrink:0;margin-left:12px;"><button class="hypothesis-status status-${h.status}" onclick="cycleStatus(${i})">${h.status}</button><button onclick="deleteHypothesis(${i})" style="background:none;border:none;color:var(--muted);cursor:pointer;font-size:0.7rem;">✕</button></div></div><div class="hypothesis-meta">Added ${h.date}</div></div>`).join('')}
 renderHypotheses();
 
-// ── ROUTINE ───────────────────────────────────────────────────────
 const weekly=[{text:'Check 2yr / 10yr yields & spread',freq:'Mon'},{text:'Read one central bank speech',freq:'Tue'},{text:'Scan FRED for new data releases',freq:'Wed'},{text:'Read one VoxEU or PIIE piece',freq:'Thu'},{text:'Write weekly regime summary',freq:'Fri'},{text:'Update hypotheses — new evidence?',freq:'Fri'},{text:'Log one journal entry on major event',freq:'Fri'},{text:'Check CME FedWatch for rate shifts',freq:'Weekly'}];
 const quarterly=[{text:'Read IMF World Economic Outlook',freq:'Q1/Q3'},{text:'Read BIS Quarterly Review',freq:'Quarterly'},{text:'Write full macro regime document',freq:'Quarterly'},{text:'Review all hypotheses — score yourself',freq:'Quarterly'},{text:'Pick one macro puzzle, find 2-3 papers',freq:'Quarterly'},{text:'Listen to 2-3 Odd Lots / Macro Hive',freq:'Quarterly'}];
 const thisMonday=(()=>{const d=new Date(now);d.setDate(d.getDate()-((d.getDay()+6)%7));return d.toDateString()})();
@@ -433,7 +440,6 @@ function toggleWeekly(i){weeklyDone.has(i)?weeklyDone.delete(i):weeklyDone.add(i
 function toggleQuarterly(i){quarterlyDone.has(i)?quarterlyDone.delete(i):quarterlyDone.add(i);LS.set('quarterlyDone',[...quarterlyDone]);renderRoutine()}
 renderRoutine();
 
-// ── LEARNING ──────────────────────────────────────────────────────
 let learnNotes=LS.get('learnNotes',[]);
 let activeLearnTags=[];
 let activeLearnFilter='all';
@@ -446,7 +452,6 @@ function toggleLearnExpand(i){const el=document.getElementById('learn-expand-'+i
 function renderLearnNotes(){const filtered=activeLearnFilter==='all'?learnNotes:learnNotes.filter(n=>n.tags.includes(activeLearnFilter));document.getElementById('learnList').innerHTML=filtered.length?filtered.map((n,i)=>`<div class="journal-entry" onclick="toggleLearnExpand(${i})" style="cursor:pointer;"><div class="journal-entry-header"><span class="journal-entry-date">${n.date}${n.source?' · <span style="color:var(--muted)">'+n.source+'</span>':''}</span><div style="display:flex;align-items:center;gap:8px;"><div class="journal-entry-tags">${n.tags.map(t=>`<span class="tag ${t}">${t}</span>`).join('')}</div><button onclick="event.stopPropagation();deleteLearnNote(${i})" style="background:none;border:none;color:var(--muted);cursor:pointer;font-size:0.7rem;">✕</button></div></div><div class="journal-entry-title">${n.title}</div><div class="journal-entry-preview">${n.concept?n.concept.substring(0,130)+(n.concept.length>130?'...':''):''}</div><div id="learn-expand-${i}" style="display:none;margin-top:12px;border-top:1px solid var(--border);padding-top:12px;">${n.connect?`<div style="margin-bottom:10px;"><div style="font-family:'IBM Plex Mono',monospace;font-size:0.6rem;text-transform:uppercase;letter-spacing:1.5px;color:var(--accent2);margin-bottom:4px;">Connections</div><div style="font-size:0.8rem;color:var(--text);line-height:1.6;">${n.connect}</div></div>`:''}${n.questions?`<div><div style="font-family:'IBM Plex Mono',monospace;font-size:0.6rem;text-transform:uppercase;letter-spacing:1.5px;color:var(--accent3);margin-bottom:4px;">Open Questions</div><div style="font-size:0.8rem;color:var(--text);line-height:1.6;">${n.questions}</div></div>`:''}</div></div>`).join(''):'<div style="color:var(--muted);font-size:0.85rem;padding:20px 0;">No notes yet.</div>'}
 renderLearnNotes();
 
-// ── SNAPSHOTS ─────────────────────────────────────────────────────
 let snapshots=LS.get('snapshots',[]);
 function captureCurrentState(){const r={};regimeFields.forEach(id=>{const el=document.getElementById(id);if(el)r[id]=el.value});return{regime:r,summary:rsEl?rsEl.value:'',indicators:JSON.parse(JSON.stringify(indicators)),implications:JSON.parse(JSON.stringify(implications))}}
 function saveSnapshot(){const n=document.getElementById('snapshotName').value.trim();if(!n)return;snapshots.unshift({id:Date.now(),name:n,date:new Date().toLocaleDateString('en-US',{year:'numeric',month:'long',day:'numeric'}),state:captureCurrentState()});LS.set('snapshots',snapshots);document.getElementById('snapshotName').value='';renderSnapshots()}
@@ -456,33 +461,32 @@ function restoreSnapshot(i){const s=snapshots[i].state;Object.entries(s.regime).
 function renderSnapshots(){const el=document.getElementById('snapshotList');if(!el)return;el.innerHTML=snapshots.length?snapshots.map((snap,i)=>`<div style="background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:14px 16px;margin-bottom:10px;"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;"><div><span style="font-family:'Playfair Display',serif;font-size:0.95rem;color:var(--text);">${snap.name}</span><span style="font-family:'IBM Plex Mono',monospace;font-size:0.6rem;color:var(--muted);margin-left:10px;">${snap.date}</span></div><div style="display:flex;gap:6px;"><button onclick="toggleSnapshotExpand(${i})" class="btn btn-ghost" style="font-size:0.55rem;padding:5px 10px;">View</button><button onclick="restoreSnapshot(${i})" class="btn btn-ghost" style="font-size:0.55rem;padding:5px 10px;color:var(--accent);border-color:var(--accent);">Restore</button><button onclick="deleteSnapshot(${i})" style="background:none;border:none;color:var(--muted);cursor:pointer;font-size:0.7rem;padding:2px 6px;">✕</button></div></div>${snap.state.summary?`<div style="font-size:0.78rem;color:var(--muted);font-style:italic;margin-bottom:8px;">"${snap.state.summary.substring(0,120)}..."</div>`:''}<div id="snap-expand-${i}" style="display:none;margin-top:10px;border-top:1px solid var(--border);padding-top:10px;"><div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;">${Object.entries(snap.state.regime).map(([k,v])=>`<div style="background:var(--surface);border-radius:5px;padding:8px 10px;"><div style="font-family:'IBM Plex Mono',monospace;font-size:0.55rem;text-transform:uppercase;letter-spacing:1px;color:var(--muted);margin-bottom:2px;">${k.replace(/([A-Z])/g,' $1').trim()}</div><div style="font-size:0.78rem;color:var(--text);">${v}</div></div>`).join('')}</div></div></div>`).join(''):'<div style="color:var(--muted);font-size:0.8rem;padding:8px 0;">No snapshots yet.</div>'}
 renderSnapshots();
 
-// ── MAP ───────────────────────────────────────────────────────────
 const CAT_COLOR={inflation:'#d4824a',rates:'#5b9bd5',labor:'#6bbf8e',growth:'#c4a45a',financial:'#9b7ed4',external:'#d45b7a',policy:'#5bbfb8'};
 const NODES=[
-  {id:'fed_funds',cat:'policy',   label:'Fed Funds\nRate',       r:26,name:'Federal Funds Rate',        ticker:'FRED: FEDFUNDS',     what:'The overnight rate banks lend reserves to each other. Basically, it measures cost of short-term money in the economy. Set by FOMC. Primary lever of US monetary policy.',why:'Every other rate anchors to this. Mortgages, corporate borrowing, credit cards — all move with it.',policy:'Inflation above target → rate hike (= financial tightening) → borrowing becomes expensive. Unemployment rising → cut. Trilemma poliies: Growth, Inflation, Employment',conns:['cpi','pce','unemployment','gdp','us2y','us10y','dxy','sp500']},
-  {id:'cpi',      cat:'inflation',label:'CPI',                   r:20,name:'Consumer Price Index',       ticker:'FRED: CPIAUCSL',     what:'Average price change for a basket of consumer goods. Headline includes food & energy; Core strips them.',why:'Most watched inflation gauge. Supercore (services ex-shelter) is current Fed focus.',policy:'CPI above 2-3% sustained → Fed considers hikes.',conns:['fed_funds','pce','ppi','wages','us10y','breakevens']},
-  {id:'pce',      cat:'inflation',label:'Core PCE',              r:19,name:'Core PCE Deflator',          ticker:'FRED: PCEPILFE',     what:"PCE ex food and energy. The Fed's officially preferred inflation measure.",why:"The Fed's 2% target is PCE. Every release scrutinised for rate path.",policy:'PCE sustainably at 2% = cuts possible. Above 2.5% = stays restrictive.',conns:['fed_funds','cpi','breakevens','wages']},
-  {id:'ppi',      cat:'inflation',label:'PPI',                   r:15,name:'Producer Price Index',       ticker:'FRED: PPIACO',       what:'Selling prices received by domestic producers. Leads CPI by 3-6 months.',why:'PPI surge warns of consumer inflation ahead.',policy:'Hot PPI → anticipate CPI acceleration.',conns:['cpi','pce','oil']},
-  {id:'breakevens',cat:'inflation',label:'Breakeven\nInflation', r:16,name:'5y5y Breakeven Inflation',  ticker:'FRED: T5YIFR',       what:"Market's expectation of average inflation over 5 years starting 5 years from now, implied by the bond market. Breakeven inflation = Nominal Treasury Yield − TIPS (Treasury inflation-protected securities) Yield ",why:"If unanchored above 2.5%, market no longer believes Fed will hit target of 2%.",policy:'Breakevens above 2.5% rising → Fed talks tough.',conns:['cpi','pce','us10y','fed_funds','gold']},
-  {id:'us2y',     cat:'rates',    label:'2yr\nTreasury',         r:19,name:'2-Year Treasury Yield',      ticker:'FRED: DGS2',         what:"Yield on 2yr US bonds. Reflects market's Fed rate expectations over 2 years. Highly sensitive to Fed policy and short-term interest rate expectations",why:"Market's real-time forecast of Fed policy. Moves before the Fed acts.",policy:'A rise in yields → Market's expectation of higher Fed rate/no chance of rate cut, increased inflation, or a restrictive monetary policy . Yield Curve Inversion = A precursor to economic slowdowns or recessions',conns:['fed_funds','us10y','yield_curve','dxy']},
-  {id:'us10y',    cat:'rates',    label:'10yr\nTreasury',        r:21,name:'10-Year Treasury Yield',     ticker:'FRED: DGS10',        what:"World's most important rate benchmark. Drives mortgages, corporate bonds, equity valuations. Can be used as a proxy for mortgage rates and consumer confidence",why:"Rising 10yr compresses P/E (price to earnings) multiples.",policy:'Fed controls short rates but only influences 10yr. Rising 10yr tightens conditions.',conns:['fed_funds','us2y','yield_curve','breakevens','sp500','mortgages']},
-  {id:'yield_curve',cat:'rates', label:'2s10s\nSpread',          r:17,name:'Yield Curve (2s10s)',        ticker:'FRED: T10Y2Y',       what:'10yr minus 2yr yield. Inverted curve preceded every US recession since 1970.',why:'Banks borrow short, lend long (signaling fears of economic downturn/recession. Inversion makes lending unprofitable.',policy:'Persistent inversion → eventual recession. Rapid re-steepening = recession imminent.',conns:['us2y','us10y','fed_funds','credit_spreads']},
-  {id:'mortgages',cat:'rates',   label:'30yr\nMortgage',         r:14,name:'30yr Fixed Mortgage Rate',  ticker:'FRED: MORTGAGE30US', what:'Tracks 10yr Treasury with a spread.',why:'Housing is rate-sensitive. Sharp rise → activity collapses.',policy:'Hikes → 10yr rises → mortgages rise → housing cools.',conns:['us10y','fed_funds','housing']},
-  {id:'unemployment',cat:'labor',label:'Unemployment\nRate',     r:19,name:'Unemployment Rate (U-3)',   ticker:'FRED: UNRATE',       what:"% of labour force jobless and seeking work. One half of Fed's dual mandate.",why:'Low unemployment = wage pressure = inflation risk.',policy:'Sahm Rule (0.5% rise) = recession signal, Fed cuts aggressively.',conns:['fed_funds','wages','gdp','nfp','jolts']},
-  {id:'nfp',      cat:'labor',   label:'Non-Farm\nPayrolls',     r:18,name:'Non-Farm Payrolls',         ticker:'BLS: CES',           what:'Monthly change in employed people. Most market-moving data release.',why:'Strong print = momentum. Weak = recession fears.',policy:'Above 150k = solid. Below 100k = softening. Negative = alarm.',conns:['unemployment','wages','gdp','fed_funds']},
-  {id:'wages',    cat:'labor',   label:'Avg Hourly\nEarnings',   r:16,name:'Average Hourly Earnings',   ticker:'BLS: CES0000000008', what:'YoY change in average hourly wages.',why:'Wages are the largest input cost for services (~70% of economy).',policy:'Above 4% YoY = upward pressure on services inflation.',conns:['unemployment','cpi','pce','fed_funds']},
-  {id:'jolts',    cat:'labor',   label:'JOLTS\nOpenings',        r:14,name:'JOLTS Job Openings',        ticker:'FRED: JTSJOL',       what:'Job openings survey. Leads unemployment by months.',why:"Quits rate is the Fed's favourite labour signal.",policy:'Openings/unemployed above 1.5 = very tight.',conns:['unemployment','wages','nfp']},
-  {id:'gdp',      cat:'growth',  label:'GDP\nGrowth',            r:21,name:'GDP Growth',                ticker:'FRED: A191RL1Q225SBEA',what:'Quarterly measure of all goods and services produced.',why:'Broadest health measure. Two negative = technical recession.',policy:'Strong = less urgency to cut. Negative + unemployment rising = aggressive easing.',conns:['fed_funds','unemployment','pmi','retail_sales','housing']},
-  {id:'pmi',      cat:'growth',  label:'PMI',                    r:16,name:'Purchasing Managers Index', ticker:'ISM / S&P Global',   what:'Survey: above 50 = expansion, below 50 = contraction.',why:'Leading indicator. Services PMI most important.',policy:'PMI below 50 for 3+ months = easing probability rises.',conns:['gdp','nfp','retail_sales']},
-  {id:'retail_sales',cat:'growth',label:'Retail\nSales',        r:15,name:'Retail Sales',              ticker:'FRED: RSAFS',        what:'Monthly consumer spending at retail. ~30% of total consumer spending.',why:'Consumer spending is ~70% of US GDP.',policy:'Sustained weakness → recession risk → Fed eases.',conns:['gdp','pmi','unemployment','cpi']},
-  {id:'housing',  cat:'growth',  label:'Housing\nStarts',        r:14,name:'Housing Starts & Permits',  ticker:'FRED: HOUST',        what:'Monthly new residential construction. Most rate-sensitive sector.',why:'First sector hit by rate hikes.',policy:'Sharp slowdown = rate hikes working.',conns:['mortgages','gdp','us10y']},
-  {id:'sp500',    cat:'financial',label:'S&P 500',               r:19,name:'S&P 500 Index',             ticker:'SP:SPX',             what:'Market-cap weighted index of 500 large US companies.',why:'20%+ selloff tightens financial conditions ~1-2 Fed hikes.',policy:'Sharp selloff → conditions tighten → Fed may ease.',conns:['fed_funds','us10y','credit_spreads','vix','dxy']},
-  {id:'credit_spreads',cat:'financial',label:'Credit\nSpreads', r:16,name:'IG & HY Credit Spreads',    ticker:'FRED: BAMLC0A0CM',   what:'Yield premium corporate bonds pay over Treasuries.',why:'Canary in the coal mine. Widen before recessions.',policy:'Rapidly widening → credit crunch risk → Fed eases.',conns:['yield_curve','sp500','vix','fed_funds']},
-  {id:'vix',      cat:'financial',label:'VIX',                   r:14,name:'VIX Volatility Index',      ticker:'CBOE:VIX',           what:"'Fear gauge' — implied S&P 500 volatility over 30 days.",why:'Spikes signal risk-off, capital flight to safe havens.',policy:'VIX above 30 sustained → Fed watches financial stability.',conns:['sp500','credit_spreads','dxy','gold']},
-  {id:'dxy',      cat:'external',label:'DXY\nDollar',            r:19,name:'US Dollar Index (DXY)',     ticker:'TVC:DXY',            what:'Dollar vs 6 major currencies. EUR has ~57% weight.',why:'Strong DXY tightens global financial conditions.',policy:'Fed hikes → rate differential widens → DXY strengthens.',conns:['fed_funds','us2y','gold','oil','em_stress']},
-  {id:'gold',     cat:'external',label:'Gold',                   r:15,name:'Gold (XAU/USD)',            ticker:'TVC:GOLD',           what:'Driven by real rates, USD, and safe-haven demand. Gold = "Fear gauge".',why:'Gold rises when real yields fall or stress/crisis fear/uncertainty spikes.',policy:'Fed cuts → real yields fall → gold rises.',conns:['breakevens','dxy','vix','us10y']},
-  {id:'oil',      cat:'external',label:'WTI\nOil',               r:16,name:'WTI Crude Oil',             ticker:'NYMEX:CL1!',         what:'Global oil benchmark. Driven by OPEC+, demand, geopolitics, USD.',why:'$10/barrel rise adds ~0.3-0.5% to headline CPI.',policy:'Oil spike = dilemma: rate hike to fight inflation vs. risk crushing growth.',conns:['cpi','ppi','dxy','breakevens']},
-  {id:'em_stress',cat:'external',label:'EM\nStress',             r:13,name:'Emerging Market Stress',   ticker:'FRED: BAMLEMCBPIOAS',what:'Spreads on EM sovereign and corporate bonds.',why:'Strong dollar + Fed hikes historically cause EM crises.',policy:'Severe EM stress can cause Fed to slow hiking.',conns:['dxy','fed_funds','vix']},
+  {id:'fed_funds',cat:'policy',label:'Fed Funds\nRate',r:26,name:'Federal Funds Rate',ticker:'FRED: FEDFUNDS',what:'The overnight rate banks lend reserves to each other. Basically, it measures cost of short-term money in the economy. Set by FOMC. Primary lever of US monetary policy.',why:'Every other rate anchors to this. Mortgages, corporate borrowing, credit cards — all move with it.',policy:'Inflation above target → rate hike (= financial tightening) → borrowing becomes expensive. Unemployment rising → cut. Trilemma poliies: Growth, Inflation, Employment',conns:['cpi','pce','unemployment','gdp','us2y','us10y','dxy','sp500']},
+  {id:'cpi',cat:'inflation',label:'CPI',r:20,name:'Consumer Price Index',ticker:'FRED: CPIAUCSL',what:'Average price change for a basket of consumer goods. Headline includes food & energy; Core strips them.',why:'Most watched inflation gauge. Supercore (services ex-shelter) is current Fed focus.',policy:'CPI above 2-3% sustained → Fed considers hikes.',conns:['fed_funds','pce','ppi','wages','us10y','breakevens']},
+  {id:'pce',cat:'inflation',label:'Core PCE',r:19,name:'Core PCE Deflator',ticker:'FRED: PCEPILFE',what:"PCE ex food and energy. The Fed's officially preferred inflation measure.",why:"The Fed's 2% target is PCE. Every release scrutinised for rate path.",policy:'PCE sustainably at 2% = cuts possible. Above 2.5% = stays restrictive.',conns:['fed_funds','cpi','breakevens','wages']},
+  {id:'ppi',cat:'inflation',label:'PPI',r:15,name:'Producer Price Index',ticker:'FRED: PPIACO',what:'Selling prices received by domestic producers. Leads CPI by 3-6 months.',why:'PPI surge warns of consumer inflation ahead.',policy:'Hot PPI → anticipate CPI acceleration.',conns:['cpi','pce','oil']},
+  {id:'breakevens',cat:'inflation',label:'Breakeven\nInflation',r:16,name:'5y5y Breakeven Inflation',ticker:'FRED: T5YIFR',what:"Market's expectation of average inflation over 5 years starting 5 years from now, implied by the bond market. Breakeven inflation = Nominal Treasury Yield − TIPS Yield",why:"If unanchored above 2.5%, market no longer believes Fed will hit target of 2%.",policy:'Breakevens above 2.5% rising → Fed talks tough.',conns:['cpi','pce','us10y','fed_funds','gold']},
+  {id:'us2y',cat:'rates',label:'2yr\nTreasury',r:19,name:'2-Year Treasury Yield',ticker:'FRED: DGS2',what:"Yield on 2yr US bonds. Reflects market's Fed rate expectations over 2 years. Highly sensitive to Fed policy and short-term interest rate expectations",why:"Market's real-time forecast of Fed policy. Moves before the Fed acts.",policy:'A rise in yields → Market expectation of higher Fed rate/no chance of cut. Yield Curve Inversion = precursor to recessions.',conns:['fed_funds','us10y','yield_curve','dxy']},
+  {id:'us10y',cat:'rates',label:'10yr\nTreasury',r:21,name:'10-Year Treasury Yield',ticker:'FRED: DGS10',what:"World's most important rate benchmark. Drives mortgages, corporate bonds, equity valuations. Proxy for mortgage rates and consumer confidence.",why:"Rising 10yr compresses P/E multiples.",policy:'Fed controls short rates but only influences 10yr. Rising 10yr tightens conditions.',conns:['fed_funds','us2y','yield_curve','breakevens','sp500','mortgages']},
+  {id:'yield_curve',cat:'rates',label:'2s10s\nSpread',r:17,name:'Yield Curve (2s10s)',ticker:'FRED: T10Y2Y',what:'10yr minus 2yr yield. Inverted curve preceded every US recession since 1970.',why:'Banks borrow short, lend long. Inversion signals fears of downturn and makes lending unprofitable.',policy:'Persistent inversion → eventual recession. Rapid re-steepening = recession imminent.',conns:['us2y','us10y','fed_funds','credit_spreads']},
+  {id:'mortgages',cat:'rates',label:'30yr\nMortgage',r:14,name:'30yr Fixed Mortgage Rate',ticker:'FRED: MORTGAGE30US',what:'Tracks 10yr Treasury with a spread.',why:'Housing is rate-sensitive. Sharp rise → activity collapses.',policy:'Hikes → 10yr rises → mortgages rise → housing cools.',conns:['us10y','fed_funds','housing']},
+  {id:'unemployment',cat:'labor',label:'Unemployment\nRate',r:19,name:'Unemployment Rate (U-3)',ticker:'FRED: UNRATE',what:"% of labour force jobless and seeking work. One half of Fed's dual mandate.",why:'Low unemployment = wage pressure = inflation risk.',policy:'Sahm Rule (0.5% rise) = recession signal, Fed cuts aggressively.',conns:['fed_funds','wages','gdp','nfp','jolts']},
+  {id:'nfp',cat:'labor',label:'Non-Farm\nPayrolls',r:18,name:'Non-Farm Payrolls',ticker:'BLS: CES',what:'Monthly change in employed people. Most market-moving data release.',why:'Strong print = momentum. Weak = recession fears.',policy:'Above 150k = solid. Below 100k = softening. Negative = alarm.',conns:['unemployment','wages','gdp','fed_funds']},
+  {id:'wages',cat:'labor',label:'Avg Hourly\nEarnings',r:16,name:'Average Hourly Earnings',ticker:'BLS: CES0000000008',what:'YoY change in average hourly wages.',why:'Wages are the largest input cost for services (~70% of economy).',policy:'Above 4% YoY = upward pressure on services inflation.',conns:['unemployment','cpi','pce','fed_funds']},
+  {id:'jolts',cat:'labor',label:'JOLTS\nOpenings',r:14,name:'JOLTS Job Openings',ticker:'FRED: JTSJOL',what:'Job openings survey. Leads unemployment by months.',why:"Quits rate is the Fed's favourite labour signal.",policy:'Openings/unemployed above 1.5 = very tight.',conns:['unemployment','wages','nfp']},
+  {id:'gdp',cat:'growth',label:'GDP\nGrowth',r:21,name:'GDP Growth',ticker:'FRED: A191RL1Q225SBEA',what:'Quarterly measure of all goods and services produced.',why:'Broadest health measure. Two negatives = technical recession.',policy:'Strong = less urgency to cut. Negative + unemployment rising = aggressive easing.',conns:['fed_funds','unemployment','pmi','retail_sales','housing']},
+  {id:'pmi',cat:'growth',label:'PMI',r:16,name:'Purchasing Managers Index',ticker:'ISM / S&P Global',what:'Survey: above 50 = expansion, below 50 = contraction.',why:'Leading indicator. Services PMI most important.',policy:'PMI below 50 for 3+ months = easing probability rises.',conns:['gdp','nfp','retail_sales']},
+  {id:'retail_sales',cat:'growth',label:'Retail\nSales',r:15,name:'Retail Sales',ticker:'FRED: RSAFS',what:'Monthly consumer spending at retail. ~30% of total consumer spending.',why:'Consumer spending is ~70% of US GDP.',policy:'Sustained weakness → recession risk → Fed eases.',conns:['gdp','pmi','unemployment','cpi']},
+  {id:'housing',cat:'growth',label:'Housing\nStarts',r:14,name:'Housing Starts & Permits',ticker:'FRED: HOUST',what:'Monthly new residential construction. Most rate-sensitive sector.',why:'First sector hit by rate hikes.',policy:'Sharp slowdown = rate hikes working.',conns:['mortgages','gdp','us10y']},
+  {id:'sp500',cat:'financial',label:'S&P 500',r:19,name:'S&P 500 Index',ticker:'SP:SPX',what:'Market-cap weighted index of 500 large US companies.',why:'20%+ selloff tightens financial conditions ~1-2 Fed hikes.',policy:'Sharp selloff → conditions tighten → Fed may ease.',conns:['fed_funds','us10y','credit_spreads','vix','dxy']},
+  {id:'credit_spreads',cat:'financial',label:'Credit\nSpreads',r:16,name:'IG & HY Credit Spreads',ticker:'FRED: BAMLC0A0CM',what:'Yield premium corporate bonds pay over Treasuries.',why:'Canary in the coal mine. Widen before recessions.',policy:'Rapidly widening → credit crunch risk → Fed eases.',conns:['yield_curve','sp500','vix','fed_funds']},
+  {id:'vix',cat:'financial',label:'VIX',r:14,name:'VIX Volatility Index',ticker:'CBOE:VIX',what:"'Fear gauge' — implied S&P 500 volatility over 30 days.",why:'Spikes signal risk-off, capital flight to safe havens.',policy:'VIX above 30 sustained → Fed watches financial stability.',conns:['sp500','credit_spreads','dxy','gold']},
+  {id:'dxy',cat:'external',label:'DXY\nDollar',r:19,name:'US Dollar Index (DXY)',ticker:'TVC:DXY',what:'Dollar vs 6 major currencies. EUR has ~57% weight.',why:'Strong DXY tightens global financial conditions.',policy:'Fed hikes → rate differential widens → DXY strengthens.',conns:['fed_funds','us2y','gold','oil','em_stress']},
+  {id:'gold',cat:'external',label:'Gold',r:15,name:'Gold (XAU/USD)',ticker:'TVC:GOLD',what:'Driven by real rates, USD, and safe-haven demand. Gold = "Fear gauge".',why:'Gold rises when real yields fall or stress/crisis/uncertainty spikes.',policy:'Fed cuts → real yields fall → gold rises.',conns:['breakevens','dxy','vix','us10y']},
+  {id:'oil',cat:'external',label:'WTI\nOil',r:16,name:'WTI Crude Oil',ticker:'NYMEX:CL1!',what:'Global oil benchmark. Driven by OPEC+, demand, geopolitics, USD.',why:'$10/barrel rise adds ~0.3-0.5% to headline CPI.',policy:'Oil spike = dilemma: rate hike to fight inflation vs. risk crushing growth.',conns:['cpi','ppi','dxy','breakevens']},
+  {id:'em_stress',cat:'external',label:'EM\nStress',r:13,name:'Emerging Market Stress',ticker:'FRED: BAMLEMCBPIOAS',what:'Spreads on EM sovereign and corporate bonds.',why:'Strong dollar + Fed hikes historically cause EM crises.',policy:'Severe EM stress can cause Fed to slow hiking.',conns:['dxy','fed_funds','vix']},
 ];
 const LINKS=[];
 const _seen=new Set();
@@ -500,7 +504,6 @@ function mapCloseDetail(){
 }
 function mapFilter(cat){
   mapActiveFilter=cat;
-  // update button states
   document.querySelectorAll('#mapTopBar button').forEach(b=>b.classList.remove('active'));
   const activeBtn=cat?document.getElementById('mf-'+cat):document.getElementById('mf-all');
   if(activeBtn)activeBtn.classList.add('active');
@@ -514,12 +517,9 @@ function mapSelect(n){
   mapSvgG.selectAll('.mnode circle').attr('opacity',d=>d.id===n.id||conn.has(d.id)?1:0.08).attr('stroke-width',d=>d.id===n.id?2.5:1.5).attr('stroke',d=>d.id===n.id?CAT_COLOR[d.cat]:CAT_COLOR[d.cat]+'55');
   mapSvgG.selectAll('.mnode text').attr('opacity',d=>d.id===n.id||conn.has(d.id)?1:0.08);
   mapSvgG.selectAll('.mlink').attr('opacity',d=>d.source.id===n.id||d.target.id===n.id?0.85:0.02).attr('stroke-width',d=>d.source.id===n.id||d.target.id===n.id?2:1);
-
-  // Click float effect
-  n.vx=(Math.random()-0.5)*10; n.vy=(Math.random()-0.5)*10;
+  n.vx=(Math.random()-0.5)*10;n.vy=(Math.random()-0.5)*10;
   NODES.forEach(nd=>{if(conn.has(nd.id)){nd.vx=(Math.random()-0.5)*5;nd.vy=(Math.random()-0.5)*5}});
   if(mapSim)mapSim.alpha(0.2).restart();
-
   const connHTML=n.conns.map(id=>{const t=NODES.find(x=>x.id===id);return t?`<div onclick="mapJump('${id}')" style="display:flex;align-items:center;gap:8px;padding:7px 10px;background:#0e1118;border-radius:4px;border:1px solid #1c2030;font-family:'IBM Plex Mono',monospace;font-size:0.62rem;color:#7a7f8e;cursor:pointer;margin-bottom:4px;" onmouseover="this.style.borderColor='${CAT_COLOR[t.cat]}'" onmouseout="this.style.borderColor='#1c2030'"><span style="color:${CAT_COLOR[t.cat]}">●</span><span style="color:#9a9690;">→</span><span style="color:#c8c4bc;">${t.name}</span></div>`:''}).join('');
   document.getElementById('mapDetailContent').innerHTML=`
     <div style="font-size:0.55rem;letter-spacing:2px;text-transform:uppercase;color:${CAT_COLOR[n.cat]};margin-bottom:8px;">${n.cat.toUpperCase()}</div>
@@ -535,18 +535,14 @@ function mapSelect(n){
 function initMap(){
   if(mapReady)return;
   mapReady=true;
-
   const wrap=document.getElementById('mapWrap');
   const W=wrap.offsetWidth;
   const H=wrap.offsetHeight;
-
   const svg=d3.select('#mapSvg').attr('width',W).attr('height',H);
   const g=svg.append('g');
   mapSvgG=g;
-
   svg.call(d3.zoom().scaleExtent([0.3,3]).on('zoom',e=>g.attr('transform',e.transform)));
   svg.on('click',()=>mapCloseDetail());
-
   mapSim=d3.forceSimulation(NODES)
     .force('link',d3.forceLink(LINKS).id(d=>d.id).distance(d=>d.source.id==='fed_funds'||d.target.id==='fed_funds'?160:100).strength(0.3))
     .force('charge',d3.forceManyBody().strength(-280))
@@ -554,12 +550,10 @@ function initMap(){
     .force('collision',d3.forceCollide(d=>d.r+16))
     .alphaDecay(0.015)
     .velocityDecay(0.25);
-
   mapLinkSel=g.append('g').selectAll('line').data(LINKS).join('line')
     .attr('class','mlink')
     .attr('stroke',d=>{const s=typeof d.source==='object'?d.source:NODES.find(n=>n.id===d.source);return CAT_COLOR[s.cat]})
     .attr('stroke-opacity',0.18).attr('stroke-width',1);
-
   mapNodeSel=g.append('g').selectAll('g').data(NODES).join('g')
     .attr('class','mnode').style('cursor','pointer')
     .call(d3.drag()
@@ -567,28 +561,11 @@ function initMap(){
       .on('drag',(e,d)=>{d.fx=e.x;d.fy=e.y})
       .on('end',(e,d)=>{if(!e.active)mapSim.alphaTarget(0);d.fx=null;d.fy=null}))
     .on('click',(e,d)=>{e.stopPropagation();mapSelect(d)});
-
-  mapNodeSel.append('circle')
-    .attr('r',d=>d.r)
-    .attr('fill',d=>CAT_COLOR[d.cat]+'22')
-    .attr('stroke',d=>CAT_COLOR[d.cat]+'88')
-    .attr('stroke-width',1.5);
-
+  mapNodeSel.append('circle').attr('r',d=>d.r).attr('fill',d=>CAT_COLOR[d.cat]+'22').attr('stroke',d=>CAT_COLOR[d.cat]+'88').attr('stroke-width',1.5);
   mapNodeSel.each(function(d){
-    const el=d3.select(this);
-    const lines=d.label.split('\n');
-    const lh=10;
-    const y0=-(lines.length-1)*lh/2;
-    lines.forEach((line,i)=>{
-      el.append('text').text(line.toUpperCase())
-        .attr('y',y0+i*lh)
-        .attr('text-anchor','middle').attr('dominant-baseline','middle')
-        .attr('font-family',"'IBM Plex Mono',monospace")
-        .attr('font-size','8px').attr('letter-spacing','0.8px')
-        .attr('fill','#7a7f8e').style('pointer-events','none');
-    });
+    const el=d3.select(this);const lines=d.label.split('\n');const lh=10;const y0=-(lines.length-1)*lh/2;
+    lines.forEach((line,i)=>{el.append('text').text(line.toUpperCase()).attr('y',y0+i*lh).attr('text-anchor','middle').attr('dominant-baseline','middle').attr('font-family',"'IBM Plex Mono',monospace").attr('font-size','8px').attr('letter-spacing','0.8px').attr('fill','#7a7f8e').style('pointer-events','none')});
   });
-
   mapSim.on('tick',()=>{
     mapLinkSel.attr('x1',d=>d.source.x).attr('y1',d=>d.source.y).attr('x2',d=>d.target.x).attr('y2',d=>d.target.y);
     mapNodeSel.attr('transform',d=>`translate(${d.x},${d.y})`);
